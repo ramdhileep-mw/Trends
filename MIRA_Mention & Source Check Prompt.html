@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mention &amp; Source Check Prompt Builder</title>
+<style>
+:root{
+  --bg:#f5f8f8;
+  --panel:#ffffff;
+  --line:#d8e1e3;
+  --text:#172126;
+  --muted:#67747a;
+  --teal:#22b9b4;
+  --teal-dark:#177d7c;
+  --teal-soft:#dff5f3;
+  --code:#f5f7f8;
+  --shadow:0 8px 24px rgba(23,50,57,.07);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+.page{max-width:1180px;margin:0 auto;padding:22px 20px 42px}
+.hero{
+  min-height:112px;
+  border-radius:16px;
+  padding:25px 26px;
+  color:#fff;
+  background:linear-gradient(110deg,#28bdb8 0%,#1e9694 58%,#187979 100%);
+  display:flex;justify-content:space-between;align-items:center;gap:16px;
+  box-shadow:var(--shadow);
+}
+.hero h1{font-size:27px;line-height:1.15;margin:0 0 8px;font-weight:750;letter-spacing:-.02em}
+.hero p{margin:0;color:rgba(255,255,255,.91);font-size:14px;max-width:720px}
+.hero-mark{
+  width:54px;height:54px;border:2px solid rgba(255,255,255,.48);border-radius:50%;
+  display:grid;place-items:center;flex:none;
+}
+.hero-mark:after{content:"";width:16px;height:16px;border-radius:50%;background:#eaffff}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  box-shadow:0 2px 7px rgba(23,50,57,.025);margin-top:16px;
+}
+.controls{padding:18px 19px 16px}
+.eyebrow{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--teal-dark);text-transform:uppercase;margin-bottom:13px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fields-three{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+.fields-one{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px}
+.hidden{display:none}
+label{display:block;font-size:12px;font-weight:650;margin-bottom:7px;color:#28343a}
+select,input{
+  width:100%;height:43px;border:1px solid #ccd7da;background:white;border-radius:9px;
+  padding:0 12px;color:#243037;font:inherit;outline:none;
+}
+select:focus,input:focus{border-color:#53bdb7;box-shadow:0 0 0 3px rgba(34,185,180,.11)}
+.utc-inline{display:grid;grid-template-columns:1fr 44px;gap:8px}
+.utc-refresh{
+  height:43px;border:1px solid #ccd7da;background:white;color:#177d7c;border-radius:9px;
+  font-size:21px;line-height:1;cursor:pointer;font-weight:700;
+  transition:background .15s ease,border-color .15s ease;
+}
+.utc-refresh:hover{background:#f1fbfa;border-color:#53bdb7}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pill{
+  padding:6px 10px;border-radius:999px;font-size:11px;font-weight:650;
+  background:var(--teal-soft);color:#24706f
+}
+.pill.gray{background:#eef1f3;color:#627078}
+.pill.rose{background:#faeeee;color:#9c6262}
+.output-card{padding:0;overflow:hidden}
+.output-head{display:flex;justify-content:space-between;align-items:center;padding:17px 19px 8px;gap:12px}
+.output-head .eyebrow{margin:0}
+.copy-btn{
+  border:0;background:var(--teal);color:#fff;border-radius:8px;padding:10px 16px;
+  font-weight:750;cursor:pointer;transition:background .15s ease;
+}
+.copy-btn:hover{background:#17aaa5}
+.prompt-area{
+  margin:0 19px 15px;border:1px solid #d7e0e2;border-radius:10px;background:#fff;
+  min-height:510px;max-height:660px;overflow:auto;padding:15px;
+}
+textarea{
+  border:0;outline:0;resize:none;width:100%;min-height:480px;background:transparent;
+  color:#253038;font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  font-size:12px;line-height:1.58;white-space:pre-wrap
+}
+.footer-note{
+  margin:0 19px 17px;font-size:11.5px;color:var(--muted);line-height:1.45
+}
+.footer-note b{color:#344147}
+.status{margin-left:9px;color:#24837f;font-size:12px;font-weight:650;text-transform:none;letter-spacing:0}
+.meta{
+  display:flex;flex-wrap:wrap;gap:8px;padding:0 19px 15px
+}
+.meta code{background:var(--code);padding:3px 7px;border-radius:5px;color:#59666c;font-size:11px}
+@media(max-width:820px){
+  .fields,.fields-three{grid-template-columns:1fr}
+  .hero{align-items:flex-start}
+  .hero-mark{width:44px;height:44px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <!-- Hero Banner -->
+  <section class="hero">
+    <div>
+      <h1>Mention &amp; Source Check prompt builder</h1>
+      <p>Switch between Mention Check and Source Check, choose your source type, topic, location, and UTC snapshot time — then copy the final prompt.</p>
+    </div>
+    <div class="hero-mark" aria-hidden="true"></div>
+  </section>
+
+  <!-- Selections Card -->
+  <section class="card controls">
+    <div class="eyebrow">Selections</div>
+    <div class="fields">
+      <div>
+        <label for="checkType">Check Type</label>
+        <select id="checkType">
+          <option value="mention" selected>Mention Check</option>
+          <option value="source">Source Check</option>
+        </select>
+      </div>
+      <div>
+        <label for="utcNow">As of (UTC)</label>
+        <div class="utc-inline">
+          <input id="utcNow" type="text" readonly aria-label="UTC date and time" />
+          <button class="utc-refresh" type="button" onclick="refreshUtcNow()" title="Refresh UTC date and time">↻</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2: Source Type (always visible) + Topic & Location (Mention Check only) -->
+    <div id="row2Fields" class="fields-three">
+      <div>
+        <label for="sourceType">Source Type</label>
+        <select id="sourceType">
+          <option value="News" selected>News</option>
+          <option value="Facebook">Facebook</option>
+          <option value="Reddit">Reddit</option>
+        </select>
+      </div>
+      <div id="topicField">
+        <label for="topic">Topic</label>
+        <select id="topic">
+          <option value="[TOPIC]">[TOPIC] (placeholder)</option>
+          <option value="Arts and Entertainment" selected>Arts and Entertainment</option>
+          <option value="Autos and Vehicles">Autos and Vehicles</option>
+          <option value="Beauty and Fitness">Beauty and Fitness</option>
+          <option value="Books and Literature">Books and Literature</option>
+          <option value="Business and Industrial">Business and Industrial</option>
+          <option value="Computers and Electronics">Computers and Electronics</option>
+          <option value="Finance">Finance</option>
+          <option value="Food and Drink">Food and Drink</option>
+          <option value="Games">Games</option>
+          <option value="Health">Health</option>
+          <option value="Hobbies and Leisure">Hobbies and Leisure</option>
+          <option value="Home and Garden">Home and Garden</option>
+          <option value="Internet and Telecom">Internet and Telecom</option>
+          <option value="Jobs and Education">Jobs and Education</option>
+          <option value="Law and Government">Law and Government</option>
+          <option value="News">News</option>
+          <option value="Online Communities">Online Communities</option>
+          <option value="People and Society">People and Society</option>
+          <option value="Pets and Animals">Pets and Animals</option>
+          <option value="Real Estate">Real Estate</option>
+          <option value="Reference">Reference</option>
+          <option value="Science">Science</option>
+          <option value="Shopping">Shopping</option>
+          <option value="Sports">Sports</option>
+          <option value="Travel">Travel</option>
+        </select>
+      </div>
+      <div id="locationField">
+        <label for="location">Location</label>
+        <select id="location">
+          <option value="Global" selected>Global</option>
+          <option value="France">France</option>
+          <option value="Sweden">Sweden</option>
+          <option value="Netherlands">Netherlands</option>
+          <option value="Japan">Japan</option>
+          <option value="Australia">Australia</option>
+          <option value="Germany">Germany</option>
+          <option value="United States">United States</option>
+          <option value="Finland">Finland</option>
+          <option value="United Kingdom">United Kingdom</option>
+          <option value="Canada">Canada</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Dynamic Pills -->
+    <div id="pillsRow" class="pills"></div>
+  </section>
+
+  <!-- Generated Prompt Output Card -->
+  <section class="card output-card">
+    <div class="output-head">
+      <div class="eyebrow">Generated prompt <span id="status" class="status"></span></div>
+      <button class="copy-btn" type="button" onclick="copyPrompt()">Copy prompt</button>
+    </div>
+    <div id="metaRow" class="meta"></div>
+    <div class="prompt-area">
+      <textarea id="output" spellcheck="false"></textarea>
+    </div>
+    <div id="footerNote" class="footer-note"></div>
+  </section>
+</div>
+
+<script>
+// Helper utilities for UTC date formatting
+function pad(n) {
+  return String(n).padStart(2, "0");
+}
+
+function utcText(d) {
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+}
+
+function utcDisplay12(d) {
+  let h = d.getUTCHours();
+  const ap = h >= 12 ? "PM" : "AM";
+  h = h % 12 || 12;
+  return `${pad(d.getUTCDate())}-${pad(d.getUTCMonth() + 1)}-${d.getUTCFullYear()} ${pad(h)}:${pad(d.getUTCMinutes())} ${ap}`;
+}
+
+let selectedUtc = new Date();
+let copyStatusTimer = null;
+
+// Refresh UTC timestamp to current time (seconds/ms zeroed)
+function refreshUtcNow() {
+  selectedUtc = new Date();
+  selectedUtc.setUTCSeconds(0, 0);
+  document.getElementById("utcNow").value = utcDisplay12(selectedUtc);
+  generatePrompt();
+}
+
+function parseEnd() {
+  return new Date(selectedUtc.getTime());
+}
+
+// Keep Source Type options synchronized with the active Check Type
+function syncSourceTypeOptions() {
+  const checkType = document.getElementById("checkType").value;
+  const sourceSelect = document.getElementById("sourceType");
+  const currentVal = sourceSelect.value;
+
+  const allowed = checkType === "mention"
+    ? ["News", "Facebook", "Reddit"]
+    : ["News", "Reddit"];
+
+  sourceSelect.innerHTML = allowed
+    .map(opt => `<option value="${opt}">${opt}</option>`)
+    .join("");
+
+  if (allowed.includes(currentVal)) {
+    sourceSelect.value = currentVal;
+  } else {
+    sourceSelect.value = "News";
+  }
+}
+
+// Source Check (News) Prompt Template
+function buildSourceCheckNewsPrompt() {
+  return `Check whether each listed source is available in Meltwater's media-source listings.
+
+Keep every entry exactly as provided, in the same order, including duplicates. Do not deduplicate or rewrite the entries. Return a Markdown table with exactly two columns: Listed sources and Availability.
+
+Use Available when all identifiable sources in an entry match. Use Partly available when some match and others don't resolve clearly. Use No clear match when none can be confidently matched. For combined entries, briefly say which sources matched and which didn't. Treat vague descriptions, event/report titles, and ambiguous names as unclear rather than guessing.
+
+In the first column, hyperlink each matched source name to its Meltwater source link, while keeping the entry's original wording and punctuation. Leave unmatched or ambiguous names unlinked. Briefly explain that "No clear match" doesn't prove Meltwater has no related coverage.
+
+Source entries:`;
+}
+
+// Source Check (Reddit) Prompt Template
+function buildSourceCheckRedditPrompt() {
+  return `Check whether each Reddit page or subreddit I provide at the end is available in the Meltwater database. Verify the specific page or community itself; don’t count mentions of its name elsewhere. Apply no date or location filter. Preserve every source entry exactly as provided, in the same order, including duplicates. Return only a Markdown table with exactly two columns: Sources you provided and Availability. Hyperlink each confidently matched source name in the first column. Use Available when matched, Partly available when only some sources in a combined entry match, and No clear match when none can be confidently matched. For combined entries, briefly identify which matched and which didn’t.
+
+Reddit page(s) or subreddit(s):`;
+}
+
+// Mention Check Prompt Template
+function buildMentionCheckPrompt(topic, sourceType, location, currentRange, prevRange) {
+  return `Mentions Check:
+
+In Explore, calculate mentions for each entity in the list below using an exact-spelling named-entity match only. Do not expand to canonical-name aliases. Apply the safe-content filter to the entire search. Set Topic to ${topic}, Source type to ${sourceType}, and Location to ${location}. If Location is Global, apply no geographic restriction.
+
+For ${currentRange}, report daily mentions and cumulative mentions separately for each entity. Compare each entity's seven-day total with the immediately preceding equal-length period, ${prevRange}. Keep the query, filters, and comparison method consistent across all entities and both periods. Preserve duplicate entities and their original order; do not deduplicate the list.
+
+Return only a table with these columns:
+
+Entity
+Current total (cumulative) — the sum of daily mentions for ${currentRange}
+Percentage change — calculate as (current period − previous period) ÷ previous period × 100
+
+Format mention counts using K for 1,000 or more and M for 1,000,000 or more; round abbreviated values to two decimal places. For Percentage change, omit the % symbol and put an apostrophe (') before the sign or number. Prefix positive values with + and retain the minus sign for negative values. Use K or M for change values of 1,000 or more. If the previous-period total is zero, show N/A; do not add a plus sign to 0 or N/A.
+
+Entities:`;
+}
+
+// Main generation & UI update function
+function generatePrompt() {
+  const end = parseEnd();
+  const status = document.getElementById("status");
+  if (!end) {
+    status.textContent = "Unable to determine UTC time.";
+    return;
+  }
+
+  const start = new Date(end.getTime() - 168 * 60 * 60 * 1000);
+  const prevStart = new Date(start.getTime() - 168 * 60 * 60 * 1000);
+
+  const endStr = utcText(end);
+  const startStr = utcText(start);
+  const prevStartStr = utcText(prevStart);
+
+  const currentRange = `${startStr} to ${endStr} UTC`;
+  const prevRange = `${prevStartStr} to ${startStr} UTC`;
+
+  const checkType = document.getElementById("checkType").value;
+  const sourceType = document.getElementById("sourceType").value;
+  const topic = document.getElementById("topic").value;
+  const location = document.getElementById("location").value;
+
+  const row2Fields = document.getElementById("row2Fields");
+  const topicField = document.getElementById("topicField");
+  const locationField = document.getElementById("locationField");
+  const pillsRow = document.getElementById("pillsRow");
+  const metaRow = document.getElementById("metaRow");
+  const footerNote = document.getElementById("footerNote");
+  const output = document.getElementById("output");
+
+  if (checkType === "mention") {
+    // Show Topic & Location selectors alongside Source Type in a 3-column grid
+    row2Fields.className = "fields-three";
+    topicField.classList.remove("hidden");
+    locationField.classList.remove("hidden");
+
+    // Generate Mention Check prompt
+    output.value = buildMentionCheckPrompt(topic, sourceType, location, currentRange, prevRange);
+
+    // Update pills
+    pillsRow.innerHTML = `
+      <span class="pill">Mention Check</span>
+      <span class="pill">Source: ${sourceType}</span>
+      <span class="pill gray">Exact-spelling match only</span>
+      <span class="pill rose">Rolling 168h vs prior 168h</span>
+    `;
+
+    // Update metadata badges
+    metaRow.innerHTML = `
+      <code>check = Mention Check</code>
+      <code>source = ${sourceType}</code>
+      <code>topic = ${topic}</code>
+      <code>location = ${location}</code>
+      <code>current = ${startStr} → ${endStr} UTC</code>
+      <code>previous = ${prevStartStr} → ${startStr} UTC</code>
+    `;
+
+    // Update footer note
+    footerNote.innerHTML = `<b>Reminder:</b> paste your entity list right below Entities: before running in Meltwater Explore. Current and previous 168-hour windows update automatically from the UTC snapshot.`;
+  } else {
+    // Hide Topic & Location selectors and display Source Type cleanly
+    row2Fields.className = "fields-one";
+    topicField.classList.add("hidden");
+    locationField.classList.add("hidden");
+
+    const isReddit = sourceType === "Reddit";
+
+    // Generate Source Check prompt (News or Reddit)
+    output.value = isReddit
+      ? buildSourceCheckRedditPrompt()
+      : buildSourceCheckNewsPrompt();
+
+    // Update pills
+    pillsRow.innerHTML = `
+      <span class="pill">Source Check</span>
+      <span class="pill">Source: ${sourceType}</span>
+      <span class="pill gray">${isReddit ? "Meltwater Reddit database" : "Meltwater media-source listings"}</span>
+      <span class="pill rose">Preserve exact order &amp; duplicates</span>
+    `;
+
+    // Update metadata badges
+    metaRow.innerHTML = `
+      <code>check = Source Check</code>
+      <code>source = ${sourceType}</code>
+      <code>as_of = ${endStr} UTC</code>
+    `;
+
+    // Update footer note
+    footerNote.innerHTML = isReddit
+      ? `<b>Reminder:</b> paste your Reddit pages or subreddits right below Reddit page(s) or subreddit(s): before running. Exact wording, order, and duplicates are preserved.`
+      : `<b>Reminder:</b> paste your source list right below Source entries: before running. Exact wording, order, and duplicates are preserved.`;
+  }
+
+  // Clear copied status
+  status.textContent = "";
+}
+
+// Copy generated prompt to clipboard with fallback
+async function copyPrompt() {
+  generatePrompt();
+  const outputEl = document.getElementById("output");
+  const statusEl = document.getElementById("status");
+  const text = outputEl.value;
+
+  const showCopied = () => {
+    statusEl.textContent = "Copied";
+    if (copyStatusTimer) clearTimeout(copyStatusTimer);
+    copyStatusTimer = setTimeout(() => {
+      statusEl.textContent = "";
+    }, 2000);
+  };
+
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      outputEl.select();
+      document.execCommand("copy");
+    }
+    showCopied();
+  } catch (e) {
+    try {
+      outputEl.select();
+      document.execCommand("copy");
+      showCopied();
+    } catch (err) {
+      statusEl.textContent = "Copy failed";
+    }
+  }
+}
+
+// Bind change listeners to all dropdowns
+document.getElementById("checkType").addEventListener("change", () => {
+  syncSourceTypeOptions();
+  generatePrompt();
+});
+
+["sourceType", "topic", "location"].forEach(id => {
+  document.getElementById(id).addEventListener("change", generatePrompt);
+});
+
+// Initialize on page load
+syncSourceTypeOptions();
+refreshUtcNow();
+</script>
+</body>
+</html>

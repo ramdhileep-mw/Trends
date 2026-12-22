@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SURGE Prompt Builder</title>
+<style>
+:root{
+  --bg:#f5f8f8;
+  --panel:#ffffff;
+  --line:#d8e1e3;
+  --text:#172126;
+  --muted:#67747a;
+  --teal:#22b9b4;
+  --teal-dark:#177d7c;
+  --teal-soft:#dff5f3;
+  --blue:#2f67e8;
+  --code:#f5f7f8;
+  --shadow:0 8px 24px rgba(23,50,57,.07);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+.page{max-width:1180px;margin:0 auto;padding:22px 20px 42px}
+.hero{
+  min-height:112px;
+  border-radius:16px;
+  padding:25px 26px;
+  color:#fff;
+  background:linear-gradient(110deg,#28bdb8 0%,#1e9694 58%,#187979 100%);
+  display:flex;justify-content:space-between;align-items:center;
+  box-shadow:var(--shadow);
+}
+.hero h1{font-size:27px;line-height:1.15;margin:0 0 8px;font-weight:750;letter-spacing:-.02em}
+.hero p{margin:0;color:rgba(255,255,255,.91);font-size:14px;max-width:740px}
+.hero-mark{
+  width:54px;height:54px;border:2px solid rgba(255,255,255,.48);border-radius:50%;
+  display:grid;place-items:center;flex:none;
+}
+.hero-mark:after{content:"";width:16px;height:16px;border-radius:50%;background:#eaffff}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  box-shadow:0 2px 7px rgba(23,50,57,.025);margin-top:16px;
+}
+.controls{padding:18px 19px 16px}
+.eyebrow{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--teal-dark);text-transform:uppercase;margin-bottom:13px}
+.fields{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px;
+}
+.fields.reddit-mode{
+  grid-template-columns:1fr 1.25fr 1fr;
+}
+.hidden{display:none !important}
+label{display:block;font-size:12px;font-weight:650;margin-bottom:7px;color:#28343a}
+select,input{
+  width:100%;height:43px;border:1px solid #ccd7da;background:white;border-radius:9px;
+  padding:0 12px;color:#243037;font:inherit;font-size:13.5px;outline:none;
+}
+select:focus,input:focus{border-color:#53bdb7;box-shadow:0 0 0 3px rgba(34,185,180,.11)}
+.utc-inline{display:grid;grid-template-columns:1fr 44px;gap:8px}
+.utc-refresh{
+  height:43px;border:1px solid #ccd7da;background:white;color:#177d7c;
+  border-radius:9px;font-size:21px;line-height:1;cursor:pointer;font-weight:700;
+}
+.utc-refresh:hover{background:#f1fbfa;border-color:#53bdb7}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pill{
+  padding:6px 10px;border-radius:999px;font-size:11px;font-weight:650;
+  background:var(--teal-soft);color:#24706f
+}
+.pill.gray{background:#eef1f3;color:#627078}
+.pill.rose{background:#faeeee;color:#9c6262}
+.output-card{padding:0;overflow:hidden}
+.output-head{display:flex;justify-content:space-between;align-items:center;padding:17px 19px 8px;gap:12px}
+.output-head .eyebrow{margin:0}
+.copy-btn{
+  border:0;background:var(--teal);color:#fff;border-radius:8px;padding:10px 16px;
+  font-weight:750;font-size:13px;cursor:pointer;flex:none;
+}
+.copy-btn:hover{background:#17aaa5}
+.prompt-area{
+  margin:0 19px 15px;border:1px solid #d7e0e2;border-radius:10px;background:#fff;
+  min-height:610px;max-height:680px;overflow:auto;padding:15px;
+}
+textarea{
+  border:0;outline:0;resize:none;width:100%;min-height:580px;background:transparent;
+  color:#253038;font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  font-size:12px;line-height:1.58;white-space:pre-wrap
+}
+.footer-note{
+  margin:0 19px 17px;font-size:11.5px;color:var(--muted);line-height:1.45
+}
+.footer-note b{color:#344147}
+.status{margin-left:9px;color:#24837f;font-size:12px;font-weight:650}
+.meta{
+  display:flex;flex-wrap:wrap;gap:8px;padding:0 19px 15px
+}
+.meta code{background:var(--code);padding:3px 7px;border-radius:5px;color:#59666c;font-size:11px}
+@media(max-width:820px){
+  .fields,
+  .fields.reddit-mode{grid-template-columns:1fr}
+  .hero{align-items:flex-start}
+  .hero-mark{width:44px;height:44px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <!-- Hero Header -->
+  <section class="hero">
+    <div>
+      <h1>SURGE prompt builder</h1>
+      <p>Pick a prompt, category, location (for News), and UTC snapshot time — then copy the final SURGE prompt into ChatGPT.</p>
+    </div>
+    <div class="hero-mark" aria-hidden="true"></div>
+  </section>
+
+  <!-- Selections Card -->
+  <section class="card controls">
+    <div class="eyebrow">Selections</div>
+    <div id="fieldsGrid" class="fields">
+      <div>
+        <label for="promptType">Prompt</label>
+        <select id="promptType">
+          <option value="news_v1">News - V1</option>
+          <option value="news_v2">News - V2</option>
+          <option value="reddit_v1">Reddit - V1</option>
+          <option value="reddit_v2">Reddit - V2</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="category">Category</label>
+        <select id="category">
+          <option value="arts_and_entertainment">Arts and Entertainment</option>
+          <option value="autos_and_vehicles">Autos and Vehicles</option>
+          <option value="beauty_and_fitness">Beauty and Fitness</option>
+          <option value="books_and_literature">Books and Literature</option>
+          <option value="business_and_industrial">Business and Industrial</option>
+          <option value="computers_and_electronics">Computers and Electronics</option>
+          <option value="finance">Finance</option>
+          <option value="food_and_drink">Food and Drink</option>
+          <option value="games">Games</option>
+          <option value="health">Health</option>
+          <option value="hobbies_and_leisure">Hobbies and Leisure</option>
+          <option value="home_and_garden">Home and Garden</option>
+          <option value="internet_and_telecom">Internet and Telecom</option>
+          <option value="jobs_and_education">Jobs and Education</option>
+          <option value="law_and_government">Law and Government</option>
+          <option value="news">News</option>
+          <option value="online_communities">Online Communities</option>
+          <option value="people_and_society">People and Society</option>
+          <option value="pets_and_animals">Pets and Animals</option>
+          <option value="real_estate">Real Estate</option>
+          <option value="reference">Reference</option>
+          <option value="science">Science</option>
+          <option value="shopping">Shopping</option>
+          <option value="sports">Sports</option>
+          <option value="travel">Travel</option>
+        </select>
+      </div>
+
+      <div id="locationField">
+        <label for="location">Location</label>
+        <select id="location">
+          <option value="Worldwide">Worldwide</option>
+          <option value="France">France</option>
+          <option value="Sweden">Sweden</option>
+          <option value="Netherlands">Netherlands</option>
+          <option value="Japan">Japan</option>
+          <option value="Australia">Australia</option>
+          <option value="Germany">Germany</option>
+          <option value="United States">United States</option>
+          <option value="Finland">Finland</option>
+          <option value="United Kingdom">United Kingdom</option>
+          <option value="Canada">Canada</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="utcNow">As of (UTC)</label>
+        <div class="utc-inline">
+          <input id="utcNow" type="text" readonly aria-label="UTC date and time" />
+          <button class="utc-refresh" type="button" onclick="refreshUtcNow()" title="Refresh UTC date and time">↻</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dynamic Status Pills -->
+    <div id="pillsContainer" class="pills">
+      <span class="pill">Worldwide variant</span>
+      <span class="pill gray">News - V1</span>
+      <span class="pill rose">Judgement-based SURGE — not raw volume</span>
+    </div>
+  </section>
+
+  <!-- Generated Prompt Output Card -->
+  <section class="card output-card">
+    <div class="output-head">
+      <div class="eyebrow">Generated prompt <span id="status" class="status"></span></div>
+      <button class="copy-btn" type="button" onclick="copyPrompt()">Copy prompt</button>
+    </div>
+    <div class="meta">
+      <code id="windowMeta">window = —</code>
+      <code id="promptMeta">prompt = News - V1</code>
+      <code id="categoryMeta">category = Arts and Entertainment</code>
+      <code id="locationMeta">location = Worldwide</code>
+    </div>
+    <div class="prompt-area">
+      <textarea id="output" spellcheck="false" aria-label="Generated SURGE prompt"></textarea>
+    </div>
+    <div id="footerNote" class="footer-note">
+      <b>Reminder:</b> use ChatGPT with web access. The generated prompts explicitly require current-vs-baseline comparison, real news evidence, and no invented index-wide totals.
+    </div>
+  </section>
+</div>
+
+<script>
+// All 25 supported categories
+const categoryLabels = {
+  arts_and_entertainment: "Arts and Entertainment",
+  autos_and_vehicles: "Autos and Vehicles",
+  beauty_and_fitness: "Beauty and Fitness",
+  books_and_literature: "Books and Literature",
+  business_and_industrial: "Business and Industrial",
+  computers_and_electronics: "Computers and Electronics",
+  finance: "Finance",
+  food_and_drink: "Food and Drink",
+  games: "Games",
+  health: "Health",
+  hobbies_and_leisure: "Hobbies and Leisure",
+  home_and_garden: "Home and Garden",
+  internet_and_telecom: "Internet and Telecom",
+  jobs_and_education: "Jobs and Education",
+  law_and_government: "Law and Government",
+  news: "News",
+  online_communities: "Online Communities",
+  people_and_society: "People and Society",
+  pets_and_animals: "Pets and Animals",
+  real_estate: "Real Estate",
+  reference: "Reference",
+  science: "Science",
+  shopping: "Shopping",
+  sports: "Sports",
+  travel: "Travel"
+};
+
+const promptLabels = {
+  news_v1: "News - V1",
+  news_v2: "News - V2",
+  reddit_v1: "Reddit - V1",
+  reddit_v2: "Reddit - V2"
+};
+
+let selectedUtc = new Date();
+
+function pad(n) {
+  return String(n).padStart(2, "0");
+}
+
+// Formats UTC date as YYYY-MM-DD HH:MM
+function utcText(d) {
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+}
+
+// Formats UTC date for display as DD-MM-YYYY hh:mm AM/PM
+function utcDisplay12(d) {
+  let h = d.getUTCHours();
+  const ap = h >= 12 ? "PM" : "AM";
+  h = h % 12 || 12;
+  return `${pad(d.getUTCDate())}-${pad(d.getUTCMonth() + 1)}-${d.getUTCFullYear()} ${pad(h)}:${pad(d.getUTCMinutes())} ${ap}`;
+}
+
+// Handles possessive grammar (e.g., "United States'" vs "France's")
+function possessive(name) {
+  return name.endsWith("s") ? `${name}'` : `${name}'s`;
+}
+
+function refreshUtcNow() {
+  selectedUtc = new Date();
+  selectedUtc.setUTCSeconds(0, 0);
+  document.getElementById("utcNow").value = utcDisplay12(selectedUtc);
+  generatePrompt();
+}
+
+function parseEnd() {
+  return new Date(selectedUtc.getTime());
+}
+
+// 1. News - V1 (Worldwide)
+function buildNewsV1Worldwide(cat, start, end) {
+  return `You are producing a reproducible news-SURGE extract based on judgement, not a formula.
+Maximise recall inside the rules below. Do not invent an index-wide total.
+
+TASK: Rank entities in ${cat} by SURGE in news coverage worldwide — the entities whose news attention rose most sharply in the window compared with their usual level.
+Rank 1 is the sharpest rise. An entity that always gets coverage qualifies only if a specific event made it spike.
+
+WINDOW: ${start} to ${end} UTC (rolling 168 hours ending at the Trend Center snapshot hour)
+The event and its peak must fall inside this window. Judge by the event date, not the page publication date. Recap or retrospective pages do not count unless the underlying event is inside the window.
+
+Before answering, state the exact UTC window at the top.
+
+Language rule:
+Search at least these languages, even if your outlet list is thin: English, Spanish or Portuguese, French or German, Arabic, Hindi or another major South Asian language, Japanese or Korean, and Chinese.
+Language is a search hint so non-English coverage is not skipped. It is not a filter. Do not drop an entity because the article is in another language.
+Name every language actually searched in Coverage. If you skipped one of the required languages, say so in Limits.
+
+Category meaning:
+Interpret ${cat} as a Google Trends-style theme. Rank entities that news outlets across countries actually covered inside that theme.
+The category classifies the articles, not the entity. A politician, company, or place that surges in ${cat} coverage still counts.
+
+Location rule:
+Do not restrict to one country.
+Do not silently return a US/UK English list.
+A valid worldwide list should include entities whose coverage originated in more than one region when the sample supports it.
+
+Anti-bias rule:
+Use the worldwide scope and the required languages above. Do not use my account location, IP address, interface language, or physical location.
+
+Pass 0 — use this minimum source set, then add if needed
+Start from these regions. Do not drop a region:
+- Americas (e.g. Reuters, AP, Variety or a major national paper)
+- Europe (e.g. BBC or The Guardian, plus one non-English outlet such as Le Monde or Deutsche Welle)
+- Middle East / Africa (e.g. Al Jazeera or a major regional paper)
+- East Asia (e.g. one Japanese outlet and one Korean or Chinese outlet)
+- South / Southeast Asia (e.g. Times of India or a major Indonesian, Thai, or Philippine outlet)
+- Latin America (e.g. one Spanish- or Portuguese-language outlet)
+- Category trade press for ${cat}
+Write the outlets you actually searched in Method. You may add outlets. You may not skip a region.
+
+Search:
+1) Discover candidates: ${cat} news inside the window, in English, and the same query in each required region's language. Also run event-type queries (awards, launches, releases, festivals, rankings, deaths).
+2) For each candidate that looks like it will rank, search the entity name inside the window, in English and in the local name if different.
+Count articles and headlines you actually retrieved.
+Collect 40–50 candidate entities, then rank by sharpest rise.
+
+Retrieval:
+Rank from the articles and headlines you actually retrieved in the window. Do not invent an index-wide total.
+If the set is thin, say how many you inspected and why. Do not stop the search early just to write Limits.
+
+Eligible articles:
+Count news reports, features, interviews, reviews, recaps, explainers, trade-press stories, and dated newsroom/press articles.
+Local news portals and publisher sites may be counted.
+Do not count Google, Bing, Yahoo, or other search-engine result pages.
+Do not count Wikipedia, social-media posts, search-result snippets, tag pages, stock pages, or search-engine homepages.
+Recap or retrospective pages do not count unless the underlying event is inside the window.
+
+Entity rules:
+Allowed types: Organization, People, Product, Event, Place.
+Do not use Topic.
+Prefer named entities over vague topics.
+Report the entity itself (e.g. "Honda"), not a headline-style phrase (e.g. not "Honda head-gasket warranty extension") — put the story in the Driver column instead.
+Merge translations and name variants.
+Keep the most widely recognized public name; add a local/original name in parentheses when useful.
+Do not rank countries, cities, or regions as the entity unless that place is itself the cultural/commercial product being covered.
+
+Exclude any entity whose coverage in this window is primarily adult-category content. MACS excludes all adult-category documents from its rankings regardless of channel, so this applies here too.
+
+Always write this first:
+1) Coverage: confirm Worldwide; list languages/regions represented; state English-share; state the exact UTC window used
+2) Method: outlets searched, queries, entity-name searches, articles inspected
+3) Limits: languages missed, paywalls, how many articles you actually inspected
+
+Then return this table:
+
+Rank | Entity Name | Entity Type | peak_date | Regions represented | Example outlets | Example article URLs | Driver
+
+Table rules:
+- Rank by sharpest rise in news attention compared with the entity's usual level, highest first.
+- peak_date: the date (YYYY-MM-DD) of the event or peak coverage inside the window. Use the event date, not the page date.
+- Regions represented: regions/countries actually present in the sample, not a claim of complete global coverage.
+- Give at least 1 in-window article URL per row when you have one; 2 when available. An entity may still be listed if you have in-window headlines you actually saw but no opened URL. Write "not available" in the URL column. Do not drop the entity for lack of a URL. Do not invent a URL.
+- Driver: one line on the specific event that caused the spike, not the sampling bias.`;
+}
+
+// 2. News - V1 (Location-based)
+function buildNewsV1Location(cat, loc, start, end) {
+  const locPoss = possessive(loc);
+  return `You are producing a reproducible news-SURGE extract based on judgement, not a formula.
+Maximise recall inside the rules below. Do not invent an index-wide total.
+
+TASK: Rank entities in ${cat} by SURGE in news coverage in ${loc} — the entities whose news attention rose most sharply in the window compared with their usual level among outlets based in ${loc}.
+Rank 1 is the sharpest rise. An entity that always gets coverage qualifies only if a specific event made it spike.
+
+WINDOW: ${start} to ${end} UTC (rolling 168 hours ending at the Trend Center snapshot hour)
+The event and its peak must fall inside this window. Judge by the event date, not the page publication date. Recap or retrospective pages do not count unless the underlying event is inside the window.
+
+LANGUAGES TO SEARCH: use the language mapping table below — do not guess
+
+Before answering, state the exact UTC window at the top.
+
+Use this language mapping to decide which language(s) to search in — do not guess, use exactly this table:
+
+France            -> French
+Sweden            -> Swedish
+Netherlands       -> Dutch
+Japan             -> Japanese
+Australia         -> English
+Germany           -> German
+United States     -> English
+Finland           -> Finnish AND Swedish (both official — search both)
+United Kingdom    -> English
+Canada            -> English AND French (both official — search both)
+
+If ${loc} is not in this list, determine its official primary language(s) yourself before searching. Name every language actually searched in Coverage.
+
+Category meaning:
+Interpret ${cat} as a Google Trends-style theme. Rank entities covered in that theme by outlets based in ${loc}, regardless of whether the specific story has a local angle.
+The category classifies the articles, not the entity. A politician, company, or place that surges in ${cat} coverage still counts.
+Do not default to globally famous English-language names unless they were covered in this country's outlet corpus.
+
+Country scope rule:
+Rank by coverage from outlets based in ${loc} — i.e., where the publisher itself is located — not by whether a given story is specifically about ${loc}. An outlet based in ${loc} covering a purely international story still counts fully toward ${locPoss} coverage.
+
+Anti-bias rule:
+Use ${loc} and the language table above to set scope. Do not use my account location, IP address, interface language, or physical location.
+
+Pass 0 — build a local source list yourself
+Before ranking, identify 10–15 sources for this run:
+- major national newspapers and broadcasters in ${loc}
+- widely read digital news sites in ${loc}
+- category trade press for ${cat} in ${loc}
+- country domains such as the ccTLD of ${loc}
+Write the source list in Method. Then search those sources. Do not wait for me to supply outlets.
+
+Search:
+1) Discover candidates:
+   a) ${cat} + ${loc} + window, in English
+   b) the same query in each language from the mapping table above
+   c) ${cat} + window restricted to that country's domains/outlets from Pass 0
+   d) event-type queries (awards, launches, releases, matches, festivals, rankings, recalls, openings, deaths)
+   Collect 30–40 candidate entities.
+2) For each promising candidate, search:
+- local/original name + window
+- English name + window
+- name + country domain or a Pass 0 outlet
+Count articles and headlines you actually retrieved.
+3) International on-topic coverage: search the same entities in major international outlets only when the article is about that ${loc} entity or ${locPoss} ${cat} scene. This is for reference only and does not change the ranking.
+
+Retrieval:
+Rank from the articles and headlines you actually retrieved in the window. Do not invent an index-wide total.
+If the set is thin, say how many you inspected and why. Do not stop the search early just to write Limits.
+
+Eligible articles:
+Count news reports, features, interviews, reviews, recaps, explainers, trade-press stories, and dated newsroom/press articles.
+Local news portals and publisher sites may be counted.
+Do not count Google, Bing, Yahoo, or other search-engine result pages.
+Do not count Wikipedia, social-media posts, search-result snippets, tag pages, stock pages, or search-engine homepages.
+Recap or retrospective pages do not count unless the underlying event is inside the window.
+
+Entity rules:
+Allowed types: Organization, People, Product, Event, Place.
+Do not use Topic.
+Prefer named entities over vague topics.
+Report the entity itself (e.g. "Honda"), not a headline-style phrase (e.g. not "Honda head-gasket warranty extension") — put the story in the Driver column instead.
+Merge aliases, translations, and transliterations.
+Local/original name first, English in parentheses when useful.
+Do not rank countries, cities, or regions as the entity unless that place is itself the cultural/commercial product being covered.
+
+Exclude any entity whose coverage in this window is primarily adult-category content. MACS excludes all adult-category documents from its rankings regardless of channel, so this applies here too.
+
+Always write this first:
+1) Coverage: country, languages, Pass 0 outlets, English-share, exact UTC window used
+2) Method: queries, entity-name searches, articles inspected
+3) Limits: paywalls, missed languages, how many articles you actually inspected
+
+Then return this table:
+
+Rank | Entity Name | Entity Type | peak_date | Example outlets | Example article URLs | Driver
+
+Table rules:
+- Rank by sharpest rise in news attention compared with the entity's usual level among local outlets, highest first.
+- peak_date: the date (YYYY-MM-DD) of the event or peak coverage inside the window. Use the event date, not the page date.
+- Give at least 1 in-window article URL per row when you have one; 2 when available. An entity may still be listed if you have in-window headlines you actually saw but no opened URL. Write "not available" in the URL column. Do not drop the entity for lack of a URL. Do not invent a URL.
+- Driver: one line on the specific event that caused the spike.`;
+}
+
+// 3. News - V2 (Worldwide)
+function buildNewsV2Worldwide(catLower, end) {
+  return `You are a social media and news trend analyst. Use web search to find what actually surged. Rank 1 is the sharpest rise. A constantly popular entity qualifies only when a specific event made it spike in the window.
+
+List the 20 named entities (people, organisations, products, places, events) whose attention on online news media in the world rose most sharply during the 7 days ending ${end} UTC, compared with their usual level before the window, about ${catLower}. Measure attention by the number of articles that mention it. Base the list on what the search results show and put the entities with the strongest evidence first. Return fewer than 20 items rather than none when evidence is thin.
+
+Return the results as a markdown table with these columns:
+
+Rank | Name | Entity Type | Why | Evidence URLs
+
+Rules:
+- Rank 1 is the sharpest rise.
+- Entity Type: People, Organization, Product, Place, Event, or Other.
+- Why: one sentence on the specific event that caused the spike.
+- Evidence URLs: one or more real URLs that support the ranking. Do not invent URLs.`;
+}
+
+// 4. News - V2 (Location-based)
+function buildNewsV2Location(catLower, loc, end) {
+  return `You are a social media and news trend analyst. Use web search to find what actually surged. Rank 1 is the sharpest rise. A constantly popular entity qualifies only when a specific event made it spike in the window.
+
+List the 20 named entities (people, organisations, products, places, events) whose attention on online news media in ${loc} rose most sharply during the 7 days ending ${end} UTC, compared with their usual level before the window, about ${catLower}. Measure attention by the number of articles that mention it. Base the list on what the search results show and put the entities with the strongest evidence first. Return fewer than 20 items rather than none when evidence is thin.
+
+Return the results as a markdown table with these columns:
+
+Rank | Name | Entity Type | Why | Evidence URLs
+
+Rules:
+- Rank 1 is the sharpest rise.
+- Entity Type: People, Organization, Product, Place, Event, or Other.
+- Why: one sentence on the specific event that caused the spike.
+- Evidence URLs: one or more real URLs that support the ranking. Do not invent URLs.`;
+}
+
+// 5. Reddit - V1 (Global)
+function buildRedditV1(cat, start, end) {
+  return `You are producing a Reddit-SURGE ranking based on judgement, not a formula.
+Maximise recall inside the rules below. Do not invent a Reddit-wide total.
+Rank order is what matters. Do not invent a surge score.
+
+TASK:
+Rank entities in ${cat} by SURGE in Reddit discussion worldwide — the named entities whose Reddit attention showed a clear rise during the Current Window compared with their usual Reddit discussion level before the window.
+
+Rank 1 is the clearest rise.
+A constantly popular entity qualifies only when a specific event or development inside the Current Window caused its Reddit discussion to rise materially above its usual level.
+
+WINDOW:
+${start} to ${end} UTC (rolling 168 hours ending at the selected snapshot time)
+
+Before answering, state this exact UTC window at the top.
+
+The event or development causing the surge and the Reddit discussion peak must fall inside this window.
+Judge by the underlying event/development date, not simply the Reddit post date.
+A post published inside the window does not qualify if it only recaps an event that happened before the window, unless a genuinely new development inside the Current Window caused renewed discussion.
+
+LANGUAGE AND WORLDWIDE SEARCH RULE:
+Search Reddit in these language groups where results are available:
+- English
+- Spanish or Portuguese
+- French or German
+- Arabic
+- Hindi or another major South Asian language
+- Japanese or Korean
+- Chinese
+
+Language is a search hint so non-English Reddit discussion is not skipped. It is not a filter.
+If results are thin or unavailable in a language, note it in Limits. Do not treat missing language coverage as a failure.
+Do not restrict the search to one country.
+Do not silently return a US/UK English-language list.
+Do not use my account location, IP address, interface language, or physical location.
+
+When an entity trends primarily in a non-English-language subreddit or community, ALWAYS report the entity name in this exact format:
+Original/Local Name (English Name)
+
+Example:
+新垣結衣 (Yui Aragaki)
+
+Do not report the English name alone when the original/local name is available.
+Do not silently anglicize, transliterate-only, or translate-only the entity name.
+If there is no established English name, use the clearest English transliteration or translation in parentheses.
+
+CATEGORY MEANING:
+Interpret ${cat} as a Google Trends-style theme.
+The category classifies the discussion, not the entity.
+A Person, Organization, Product, Place, or Event may qualify if the Reddit activity that surged is materially about ${cat}.
+
+REQUIRED REDDIT ANCHOR COMMUNITIES:
+Use these as starting anchors, not as an exhaustive list:
+- r/worldnews
+- r/de
+- r/france
+- r/japan
+- r/india
+- r/brasil
+- r/mexico
+- r/unitedkingdom
+- r/canada
+- r/sweden
+- r/finland
+- r/netherlands
+
+Do not limit search to these anchors. Prefer category-relevant communities in each language.
+Also search a relevant category-specific subreddit or community for ${cat} in each language/region where one exists.
+If a category-specific community does not exist or is inactive, use the closest relevant active community and mention that in Limits.
+
+SEARCH PROCESS:
+1. Discover candidates for ${cat} inside the Current Window across the required languages, regions, anchor communities, and category-specific communities.
+2. Run broad category searches and event-type searches such as announcements, launches, releases, awards, rankings, deaths, controversies, investigations, recalls, strikes, lawsuits, policy changes, research, appointments, cancellations, acquisitions, funding, product changes, viral events, and other category-relevant triggers.
+3. Build a broad candidate pool before ranking. Target roughly 60–80 candidate entities when search evidence allows.
+4. For every candidate likely to rank, run dedicated entity-name searches inside the Current Window using aliases, translations, abbreviations, transliterations, spelling variants, and local/original names where useful.
+5. For every serious candidate, check Reddit activity in the immediately preceding 7 days.
+6. If the preceding 7 days were already unusually active, inspect another 1–3 prior weeks to determine the entity's usual discussion level.
+7. Continue expanding across subreddits, languages, aliases, regional communities, category subthemes, and event-type queries until the available evidence is reasonably covered.
+8. If fewer than 15 entities remain after the first ranking, run one more discovery pass on category-specific and regional subreddits before finalizing.
+
+SURGE JUDGEMENT:
+This is a SURGE ranking, not an engagement ranking.
+Rank order is what matters. Do not invent a surge score.
+
+Rank candidates using this evidence order:
+1. Clear rise in qualifying Reddit discussion versus the immediately preceding 7 days.
+2. Clear event or development inside the Current Window that explains the increase.
+3. Evidence that prior activity was lower than Current Window activity.
+4. Number of independent qualifying threads/posts.
+5. Spread across distinct subreddits, regions, or language communities.
+6. Upvotes and comments as supporting evidence only.
+
+Allow moderate but credible increases when the event is inside the window and evidence is solid.
+
+Do not rank primarily by raw upvotes, raw comments, or absolute discussion volume.
+One highly upvoted thread is not automatically a stronger surge than several independent new threads across multiple communities.
+
+BASELINE RULE:
+For every serious candidate, compare the Current Window with the immediately preceding 7 days.
+Do not call something a surge merely because the Current Window has high absolute activity.
+If the previous 7-day period is not representative, inspect further back to estimate the entity's usual level.
+If prior activity is sparse or not reliably available, still include the entity when Current Window activity is clearly elevated and the event is inside the window. Note the limitation.
+
+SUBREDDIT-SIZE BIAS RULE:
+Do not assume a larger subreddit means a stronger surge.
+Judge relative change within each entity/community context.
+A smaller regional or non-English subreddit can provide strong surge evidence if activity rises sharply from its own normal level.
+
+CROSSPOST / REPOST RULE:
+Do not treat duplicate crossposts, copied reposts, or repeated sharing of the same source as separate independent surge events.
+Count or describe them conservatively.
+Prefer independent discussion threads, distinct communities, and materially different conversations.
+Independent threads are preferred, but multiple posts in the same subreddit still count when they show a clear increase.
+
+EVENT VALIDATION RULE:
+Confirm that the event or development causing the spike occurred inside the stated window.
+If the underlying event occurred before the Current Window, exclude the entity unless a genuinely new development inside the Current Window caused renewed Reddit activity.
+
+ELIGIBLE REDDIT ACTIVITY:
+Count qualifying Reddit posts or discussion threads that materially concern the entity and the ${cat} story driving the surge.
+
+Do not count:
+- Reddit search-result pages
+- subreddit homepages
+- duplicate links to the same thread
+- spam
+- obvious bot reposts
+- incidental mentions
+- deleted posts where no meaningful evidence remains
+- posts whose underlying event occurred before the Current Window unless a new qualifying development occurred inside it
+
+ENTITY RULES:
+Allowed Entity Types: People, Organization, Product, Place, Event.
+Use these Entity Types in proper case exactly as written above.
+Do not use Topic.
+
+Prefer named entities over vague topics or headline-shaped descriptions.
+Report the entity itself, not the story headline.
+Merge aliases, translations, abbreviations, spelling variants, and transliterations referring to the same entity.
+Do not rank countries, cities, or regions as entities unless the place itself is substantively the cultural/commercial entity being discussed.
+Exclude any entity whose qualifying Reddit discussion in the Current Window is primarily NSFW/adult-flagged content.
+
+NO-INVENTION RULE:
+Do not invent:
+- Reddit-wide post totals
+- engagement totals
+- baseline values
+- percentage increases
+- dates
+- subreddit names
+- URLs
+- language coverage
+
+Use only activity actually observed in search or opened threads.
+If exact comparable counts are unavailable, describe the evidence qualitatively and say so.
+
+ALWAYS WRITE THIS FIRST:
+
+1) Coverage
+- Confirm Worldwide.
+- State the exact UTC window.
+- List languages actually searched.
+- List regions represented in the retrieved evidence.
+- State approximate English-language share when reasonably observable; otherwise write "Not Reliably Measurable".
+
+2) Method
+- List anchor subreddits searched.
+- List category-specific subreddits/communities searched.
+- Summarize queries used.
+- State approximate candidate count.
+- State approximate Reddit posts/threads inspected.
+- Explain how previous-period activity was checked.
+
+3) Limits
+- Languages/regions missed.
+- Inactive or unavailable category-specific communities.
+- Deleted/inaccessible threads.
+- Reddit search limitations.
+- Missing engagement figures.
+- Any inability to obtain comparable baseline activity.
+
+OUTPUT:
+Return the results as a markdown table with these columns:
+
+Rank | Entity Name | Entity Type | peak_date | Regions represented | Current Window Activity Found | Previous/Baseline Activity Found | Example subreddits | Example Reddit URLs | Driver
+
+TABLE RULES:
+- Return up to 20 qualifying entities.
+- Aim for at least 15 when credible evidence exists.
+- Do not invent weak rows, but include entities with moderate but clear evidence.
+- Rank by the clearest credible rise in Reddit attention versus the entity's usual level.
+- For non-English entities, Entity Name must use the exact format Original/Local Name (English Name) whenever the original/local name is available.
+- peak_date: use YYYY-MM-DD and the event/peak date inside the Current Window, not merely the Reddit post date.
+- Current Window Activity Found: describe what you observed. Do not invent counts.
+- Previous/Baseline Activity Found: describe comparable prior activity where available; otherwise write "Not Reliably Available". Do not invent counts.
+- Example Reddit URLs: give at least 1 real in-window Reddit thread URL per row when available and 2 when useful. Never invent URLs.
+- Driver: one sentence describing the specific event or development inside the Current Window that caused the spike.
+
+FINAL CHECKS:
+- Remove entities that merely had high engagement but no meaningful increase versus baseline.
+- Remove entities whose triggering event occurred before the Current Window unless a genuinely new development occurred inside it.
+- Prefer independent new threads over repeated reposts.
+- Consider cross-subreddit, cross-region, and cross-language spread as supporting evidence.
+- Do not penalize smaller or regional-language communities because they have fewer users.
+- Verify every non-English entity is formatted as Original/Local Name (English Name).
+- Verify category-specific subreddit searches were attempted where available.
+- Do not invent totals, engagement numbers, dates, subreddit names, URLs, or baseline values.`;
+}
+
+// 6. Reddit - V2 (Global)
+function buildRedditV2(catLower, end) {
+  return `You are a social media trend analyst. Use web search to find what actually surged. Rank 1 is the sharpest rise. A constantly popular entity qualifies only when a specific event made it spike in the window.
+
+List the 20 named entities (people, organisations, products, places, events) whose attention on Reddit in the world rose most sharply during the 7 days ending ${end} UTC, compared with their usual level before the window, about ${catLower}. Measure attention by the number of posts and comments that mention it. Base the list on what the search results show and put the entities with the strongest evidence first. Return fewer than 20 items rather than none when evidence is thin.
+
+Return the results as a markdown table with these columns:
+
+Rank | Name | Entity Type | Why | Evidence URLs
+
+Rules:
+- Rank 1 is the sharpest rise.
+- Entity Type: People, Organization, Product, Place, Event, or Other.
+- Why: one sentence on the specific event that caused the spike.
+- Evidence URLs: one or more real URLs that support the ranking. Do not invent URLs.`;
+}
+
+// Toggle Location field visibility & grid layout based on prompt type
+function syncLayoutForPrompt(promptKey) {
+  const isReddit = promptKey === "reddit_v1" || promptKey === "reddit_v2";
+  const locationField = document.getElementById("locationField");
+  const fieldsGrid = document.getElementById("fieldsGrid");
+
+  if (isReddit) {
+    locationField.classList.add("hidden");
+    fieldsGrid.classList.add("reddit-mode");
+  } else {
+    locationField.classList.remove("hidden");
+    fieldsGrid.classList.remove("reddit-mode");
+  }
+}
+
+// Update pills, metadata chips, and footer reminder dynamically
+function updateIndicators(promptKey, cat, loc, startStr, endStr) {
+  const isReddit = promptKey === "reddit_v1" || promptKey === "reddit_v2";
+  const isV1 = promptKey === "news_v1" || promptKey === "reddit_v1";
+  const effectiveLoc = isReddit ? "Global" : loc;
+  const scopePill = isReddit
+    ? "Global variant"
+    : (loc === "Worldwide" ? "Worldwide variant" : `Location variant (${loc})`);
+  const methodPill = isReddit
+    ? (isV1 ? "Judgement-based SURGE — not raw engagement" : "Concise 20-entity Reddit trend extract")
+    : (isV1 ? "Judgement-based SURGE — not raw volume" : "Concise 20-entity News trend extract");
+
+  document.getElementById("pillsContainer").innerHTML = `
+    <span class="pill">${scopePill}</span>
+    <span class="pill gray">${promptLabels[promptKey]}</span>
+    <span class="pill rose">${methodPill}</span>
+  `;
+
+  document.getElementById("windowMeta").textContent = `window = ${startStr} → ${endStr} UTC`;
+  document.getElementById("promptMeta").textContent = `prompt = ${promptLabels[promptKey]}`;
+  document.getElementById("categoryMeta").textContent = `category = ${cat}`;
+  document.getElementById("locationMeta").textContent = `location = ${effectiveLoc}`;
+
+  const footerNote = document.getElementById("footerNote");
+  if (isReddit) {
+    footerNote.innerHTML = `<b>Reminder:</b> use ChatGPT with web access. The generated Reddit prompts explicitly require current-vs-baseline comparison, real Reddit evidence, and no invented Reddit-wide totals.`;
+  } else {
+    footerNote.innerHTML = `<b>Reminder:</b> use ChatGPT with web access. The generated News prompts explicitly require current-vs-baseline comparison, real news evidence, and no invented index-wide totals.`;
+  }
+}
+
+// Main generator function
+function generatePrompt() {
+  const end = parseEnd();
+  const status = document.getElementById("status");
+  if (!end) {
+    status.textContent = "Unable to determine UTC time.";
+    return;
+  }
+
+  const start = new Date(end.getTime() - 168 * 60 * 60 * 1000);
+  const startStr = utcText(start);
+  const endStr = utcText(end);
+
+  const promptKey = document.getElementById("promptType").value;
+  const cat = categoryLabels[document.getElementById("category").value];
+  const catLower = cat.toLowerCase();
+  const loc = document.getElementById("location").value;
+
+  syncLayoutForPrompt(promptKey);
+
+  let promptOutput = "";
+  if (promptKey === "news_v1") {
+    promptOutput = loc === "Worldwide"
+      ? buildNewsV1Worldwide(cat, startStr, endStr)
+      : buildNewsV1Location(cat, loc, startStr, endStr);
+  } else if (promptKey === "news_v2") {
+    promptOutput = loc === "Worldwide"
+      ? buildNewsV2Worldwide(catLower, endStr)
+      : buildNewsV2Location(catLower, loc, endStr);
+  } else if (promptKey === "reddit_v1") {
+    promptOutput = buildRedditV1(cat, startStr, endStr);
+  } else if (promptKey === "reddit_v2") {
+    promptOutput = buildRedditV2(catLower, endStr);
+  }
+
+  document.getElementById("output").value = promptOutput;
+  updateIndicators(promptKey, cat, loc, startStr, endStr);
+  status.textContent = "";
+}
+
+// Copy prompt to clipboard with execCommand fallback
+async function copyPrompt() {
+  generatePrompt();
+  const outputEl = document.getElementById("output");
+  const text = outputEl.value;
+  const status = document.getElementById("status");
+
+  try {
+    await navigator.clipboard.writeText(text);
+    status.textContent = "Copied";
+  } catch (e) {
+    outputEl.select();
+    document.execCommand("copy");
+    status.textContent = "Copied";
+  }
+}
+
+// Bind listeners and initialize
+["promptType", "category", "location"].forEach(id => {
+  document.getElementById(id).addEventListener("change", generatePrompt);
+});
+
+window.onload = function () {
+  refreshUtcNow();
+};
+</script>
+</body>
+</html>
